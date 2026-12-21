@@ -1,0 +1,57 @@
+rules_version = '2';
+// Regole di sicurezza del database MD Bevande.
+// Da incollare in: Console Firebase → Firestore Database → Regole → Pubblica.
+// Sostituisci i due indirizzi qui sotto con i Gmail dei soci (in minuscolo),
+// gli stessi scritti in js/config.js.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function email() { return request.auth.token.email.lower(); }
+    function sociFissi() { return ['socio1@example.com', 'socio2@example.com']; }
+    function loggato() { return request.auth != null && request.auth.token.email_verified == true; }
+    function persona() { return get(/databases/$(database)/documents/persone/$(email())); }
+    function abilitato() { return loggato() && (email() in sociFissi() || exists(/databases/$(database)/documents/persone/$(email()))); }
+    function socio() { return loggato() && (email() in sociFissi() || persona().data.ruolo == 'socio'); }
+
+    // Persone abilitate: le leggono tutti gli abilitati, le gestiscono i soci.
+    // Un socio fisso può creare la propria scheda al primo accesso.
+    match /persone/{e} {
+      allow get: if loggato() && (e == email() || abilitato());
+      allow list: if abilitato();
+      allow create: if socio() || (loggato() && e == email() && email() in sociFissi());
+      allow update, delete: if socio();
+    }
+    match /aziende/{id} {
+      allow read: if abilitato();
+      allow write: if socio();
+    }
+    match /compiti/{id} {
+      allow read: if abilitato();
+      // i dipendenti possono solo segnalare (senza assegnare)
+      allow create: if socio() || (abilitato() && request.resource.data.stato == 'segnalato' && request.resource.data.creatoDa == email());
+      // chi ha il compito assegnato può chiuderlo
+      allow update: if socio() || (abilitato() && resource.data.assegnatoA == email());
+      allow delete: if socio();
+    }
+    match /planning/{e} {
+      allow read: if abilitato();
+      allow write: if socio();
+    }
+    match /passaggi/{id} {
+      allow read: if abilitato();
+      allow write: if abilitato() && request.resource.data.email == email();
+    }
+    match /notifiche/{id} {
+      allow read: if abilitato() && resource.data.per == email();
+      allow create: if abilitato() && request.resource.data.da == email();
+      allow update: if abilitato() && resource.data.per == email();
+      allow delete: if abilitato() && resource.data.per == email();
+    }
+    match /preventivi/{id} {
+      allow read, write: if socio();
+    }
+    match /impostazioni/{id} {
+      allow read: if abilitato();
+      allow write: if socio();
+    }
+  }
+}
