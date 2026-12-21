@@ -33,9 +33,9 @@ export function home() {
           h('span', { class: 'b', style: 'font-size:14px' }, n.testo), h('span', { class: 'xs muted' }, quando(n.creatoIl))),
         h('button', { class: 'x', 'aria-label': 'Segna come letta', onclick: () => leggiNotifica(n) }, icon('x', 16))))),
     h('div', { class: 'grid3' },
-      h('div', { class: 'stat' }, h('div', { class: 'n', style: 'color:#C2410C' }, ap.filter((c) => c.urgente && c.stato !== 'eseguito').length), h('div', { class: 'xs muted' }, 'Urgenze aperte')),
-      h('div', { class: 'stat' }, h('div', { class: 'n' }, miei.length + squadraOggi.length + rit.length), h('div', { class: 'xs muted' }, 'Da fare oggi')),
-      h('div', { class: 'stat' }, h('div', { class: 'n', style: 'color:#166534' }, fattiOggi.length), h('div', { class: 'xs muted' }, 'Eseguiti oggi'))),
+      h('button', { class: 'stat', onclick: () => go('compiti', { filtro: 'urgenti' }) }, h('div', { class: 'n', style: 'color:#C2410C' }, ap.filter((c) => c.urgente).length), h('div', { class: 'xs muted' }, 'Urgenze aperte ›')),
+      h('button', { class: 'stat', onclick: () => go('compiti', { filtro: 'oggi' }) }, h('div', { class: 'n' }, miei.length + squadraOggi.length + rit.length), h('div', { class: 'xs muted' }, 'Da fare oggi ›')),
+      h('button', { class: 'stat', onclick: () => go('compiti', { filtro: 'fattiOggi' }) }, h('div', { class: 'n', style: 'color:#166534' }, fattiOggi.length), h('div', { class: 'xs muted' }, 'Eseguiti oggi ›'))),
     h('button', { class: 'btn primary', onclick: () => go('nuovo') }, icon('plus', 20, 'currentColor', 2.4), 'Nuovo compito o urgenza'),
     rit.length ? [h('div', { class: 'sec', style: 'color:#92400E' }, 'Non eseguiti · da riprogrammare'), rit.map(ritardoCard)] : null,
     segn.length ? [sec('Segnalati · da assegnare'), segn.map((c) => compitoCard(c))] : null,
@@ -61,21 +61,29 @@ export function compiti(p) {
   const f = form({ filtro: p.filtro || 'aperti', chi: '' });
   const r = () => changed();
   let lista;
-  if (f.filtro === 'aperti') lista = ordinaCompiti(aperti().filter((c) => c.stato === 'assegnato'));
+  const oggi = isoDay();
+  if (f.filtro === 'urgenti') lista = ordinaCompiti(aperti().filter((c) => c.urgente));
+  else if (f.filtro === 'oggi') lista = ordinaCompiti(aperti().filter((c) => c.stato === 'assegnato' && (c.giorno || oggi) <= oggi));
+  else if (f.filtro === 'fattiOggi') lista = S.compiti.filter((c) => c.stato === 'eseguito' && c.eseguitoIl && isoDay(new Date(c.eseguitoIl)) === oggi).sort((a, b) => b.eseguitoIl - a.eseguitoIl);
+  else if (f.filtro === 'aperti') lista = ordinaCompiti(aperti().filter((c) => c.stato === 'assegnato'));
   else if (f.filtro === 'segnalati') lista = ordinaCompiti(aperti().filter((c) => c.stato === 'segnalato'));
   else if (f.filtro === 'ritardo') lista = ordinaCompiti(aperti().filter(inRitardo));
   else lista = S.compiti.filter((c) => c.stato === 'eseguito').sort((a, b) => (b.eseguitoIl || 0) - (a.eseguitoIl || 0)).slice(0, 150);
-  if (f.chi) lista = lista.filter((c) => (f.filtro === 'eseguiti' ? c.eseguitoDa : c.assegnatoA) === f.chi);
+  if (f.chi) lista = lista.filter((c) => (f.filtro === 'eseguiti' || f.filtro === 'fattiOggi' ? c.eseguitoDa : c.assegnatoA) === f.chi);
   if (f.filtro === 'aperti') lista.sort((a, b) => (b.urgente ? 1 : 0) - (a.urgente ? 1 : 0) || String(a.giorno || '').localeCompare(String(b.giorno || '')));
   const nSeg = aperti().filter((c) => c.stato === 'segnalato').length, nRit = aperti().filter(inRitardo).length;
-  return screen({ title: 'Compiti', tab: 'compiti' },
+  const titoli = { oggi: 'Da fare oggi', urgenti: 'Urgenze aperte', fattiOggi: 'Eseguiti oggi' };
+  return screen({ title: titoli[f.filtro] || 'Compiti', tab: 'compiti', back: p.filtro ? 'home' : null },
     h('button', { class: 'btn primary', onclick: () => go('nuovo') }, icon('plus', 20, 'currentColor', 2.4), 'Assegna nuovo compito'),
     h('div', { class: 'wrap' },
-      chip('Da fare', f.filtro === 'aperti', () => { f.filtro = 'aperti'; r(); }),
+      chip('Oggi', f.filtro === 'oggi', () => { f.filtro = 'oggi'; r(); }),
+      chip('Urgenze', f.filtro === 'urgenti', () => { f.filtro = 'urgenti'; r(); }),
+      chip('Tutti da fare', f.filtro === 'aperti', () => { f.filtro = 'aperti'; r(); }),
       chip('Da assegnare' + (nSeg ? ' (' + nSeg + ')' : ''), f.filtro === 'segnalati', () => { f.filtro = 'segnalati'; r(); }),
       chip('Non eseguiti' + (nRit ? ' (' + nRit + ')' : ''), f.filtro === 'ritardo', () => { f.filtro = 'ritardo'; r(); }),
-      chip('Eseguiti', f.filtro === 'eseguiti', () => { f.filtro = 'eseguiti'; r(); })),
-    f.filtro !== 'segnalati' ? h('div', { class: 'wrap' }, chip('Tutti', !f.chi, () => { f.chi = ''; r(); }, 'sm'), squadra().map((q) => chip(q.email === S.me.email ? 'Io' : q.nome, f.chi === q.email, () => { f.chi = q.email; r(); }, 'sm'))) : null,
+      chip('Eseguiti oggi', f.filtro === 'fattiOggi', () => { f.filtro = 'fattiOggi'; r(); }),
+      chip('Tutti gli eseguiti', f.filtro === 'eseguiti', () => { f.filtro = 'eseguiti'; r(); })),
+    f.filtro !== 'segnalati' && f.filtro !== 'urgenti' ? h('div', { class: 'wrap' }, chip('Tutti', !f.chi, () => { f.chi = ''; r(); }, 'sm'), squadra().map((q) => chip(q.email === S.me.email ? 'Io' : q.nome, f.chi === q.email, () => { f.chi = q.email; r(); }, 'sm'))) : null,
     lista.length ? lista.map((c) => compitoCard(c)) : empty('Nessun compito in questo elenco.'));
 }
 

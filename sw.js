@@ -1,5 +1,5 @@
 // Service worker: l'app si apre anche senza campo e si aggiorna da sola
-const CACHE = 'mdb-v1';
+const CACHE = 'mdb-v2';
 const SHELL = ['./', 'index.html', 'css/app.css', 'manifest.webmanifest', 'icons/icon-192.png',
   'js/app.js', 'js/config.js', 'js/data.js', 'js/db.js', 'js/demo.js', 'js/router.js', 'js/store.js', 'js/ui.js', 'js/util.js',
   'js/views/soci.js', 'js/views/planning.js', 'js/views/aziende.js', 'js/views/compito.js', 'js/views/altro.js', 'js/views/preventivi.js', 'js/views/dipendente.js'];

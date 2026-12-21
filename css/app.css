@@ -53,6 +53,8 @@ main{flex:1;padding:16px 16px calc(96px + var(--safe-b));display:flex;flex-direc
 button.card{border:1px solid #E7E1D2;font:inherit}
 .list-item.clickable{border:0;border-top:1px solid var(--line2);border-radius:0;background:transparent}
 .stat{background:#fff;border:1px solid #E7E1D2;border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:2px}
+button.stat{text-align:left;font:inherit;color:inherit;cursor:pointer;min-height:84px}
+button.stat:active{background:#FAF6EA}
 .stat .n{font-size:26px;font-weight:700}
 .note{font-size:14px;background:#F7F5EF;border-radius:10px;padding:10px 12px}
 .where{display:flex;align-items:center;gap:8px;font-size:14px;background:var(--amber-soft);border-radius:10px;padding:10px 12px}
