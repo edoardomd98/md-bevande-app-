@@ -6,7 +6,7 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     function email() { return request.auth.token.email.lower(); }
-    function sociFissi() { return ['edoardomdbevande@gmail.com', 'federicomdbevandemdbevande@gmail.com']; }
+    function sociFissi() { return ['edoardomdbevande@gmail.com', 'federicomdbevande@gmail.com']; }
     function loggato() { return request.auth != null && request.auth.token.email_verified == true; }
     function persona() { return get(/databases/$(database)/documents/persone/$(email())); }
     function abilitato() { return loggato() && (email() in sociFissi() || exists(/databases/$(database)/documents/persone/$(email()))); }

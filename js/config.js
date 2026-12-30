@@ -30,13 +30,13 @@ export const FIREBASE_CONFIG = {
 //    Gli stessi indirizzi vanno scritti anche in firestore.rules.
 export const SOCI = [
   'edoardomdbevande@gmail.com',
-  'federicomdbevandemdbevande@gmail.com'
+  'federicomdbevande@gmail.com'
 ];
 
 // Persone abilitate fin dal primo accesso di un socio (poi si gestiscono da Altro → Persone)
 export const PERSONE_INIZIALI = [
   { nome: 'Edoardo', email: 'edoardomdbevande@gmail.com', ruolo: 'socio' },
-  { nome: 'Federico', email: 'federicomdbevandemdbevande@gmail.com', ruolo: 'socio' },
+  { nome: 'Federico', email: 'federicomdbevande@gmail.com', ruolo: 'socio' },
   { nome: 'Alessio Rigon', email: 'alessiorigonmdbevande@gmail.com', ruolo: 'dipendente' },
   { nome: 'Alessio Peron', email: 'alessioperonmdbevande@gmail.com', ruolo: 'dipendente' }
 ];
