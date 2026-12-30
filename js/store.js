@@ -1,5 +1,5 @@
 // Stato dell'app e azioni (creare compiti, assegnare, chiudere, notificare…)
-import { SOCI, SEDE_DEFAULT } from './config.js';
+import { SOCI, SEDE_DEFAULT, PERSONE_INIZIALI } from './config.js';
 import { isoDay, oggiKey, ordinaGiro } from './util.js';
 
 export const S = {
@@ -12,7 +12,7 @@ let pending = false;
 export function changed() { if (pending) return; pending = true; setTimeout(() => { pending = false; subs.forEach((f) => f()); }, 0); }
 
 let unsub = [];
-export function stopSession() { unsub.forEach((u) => { try { u(); } catch (e) { /* */ } }); unsub = []; Object.assign(S, { me: null, denied: false, persone: [], aziende: [], compiti: [], planning: {}, passaggi: [], notifiche: [], preventivi: [], imp: null }); }
+export function stopSession() { unsub.forEach((u) => { try { u(); } catch (e) { /* */ } }); unsub = []; Object.assign(S, { _seeded: false, me: null, denied: false, persone: [], aziende: [], compiti: [], planning: {}, passaggi: [], notifiche: [], preventivi: [], imp: null }); }
 
 export function startSession(user, onNewNotifica) {
   stopSession();
@@ -21,7 +21,7 @@ export function startSession(user, onNewNotifica) {
   let started = false;
   unsub.push(db.watchDoc('persone', user.email, (p, err) => {
     if (err || !p) {
-      if (!err && SOCI.indexOf(user.email) >= 0) { db.set('persone', user.email, { nome: user.nome || 'Socio', email: user.email, ruolo: 'socio', creato: Date.now() }).catch(() => {}); return; }
+      if (!err && SOCI.indexOf(user.email) >= 0) { const ini = (PERSONE_INIZIALI || []).find((x) => x.email === user.email); db.set('persone', user.email, { nome: (ini && ini.nome) || user.nome || 'Socio', email: user.email, ruolo: 'socio', creato: Date.now() }).catch(() => {}); return; }
       S.denied = true; S.loading = false; changed(); return;
     }
     S.me = p; S.denied = false;
@@ -33,7 +33,14 @@ export function startSession(user, onNewNotifica) {
 function startData(onNewNotifica) {
   const db = S.db, me = S.me;
   const w = (c, key, map, where) => unsub.push(db.watch(c, (docs) => { S[key] = map ? map(docs) : docs; S.loading = false; changed(); }, where));
-  w('persone', 'persone');
+  unsub.push(db.watch('persone', (docs) => {
+    S.persone = docs; S.loading = false; changed();
+    // al primo accesso di un socio abilita le persone iniziali che mancano
+    if (me.ruolo === 'socio' && !db.demo && !S._seeded) {
+      S._seeded = true;
+      (PERSONE_INIZIALI || []).filter((x) => !docs.some((d) => d.id === x.email)).forEach((x) => db.set('persone', x.email, { nome: x.nome, email: x.email, ruolo: x.ruolo, creato: Date.now() }).catch(() => {}));
+    }
+  }));
   w('aziende', 'aziende', (d) => d.sort((a, b) => a.nome.localeCompare(b.nome, 'it')));
   w('compiti', 'compiti');
   w('planning', 'planning', (d) => { const o = {}; d.forEach((x) => { o[x.id] = x; }); return o; });

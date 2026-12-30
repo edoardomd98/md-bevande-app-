@@ -6,7 +6,14 @@
 //    (Console Firebase → Impostazioni progetto → Le tue app → SDK config).
 //    Finché resta null, l'app gira in MODALITÀ DEMO con dati di esempio
 //    salvati solo sul telefono.
-export const FIREBASE_CONFIG = null;
+export const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyB6kjsBkBllF3Zf_q6n595mvhPWL3_h6wI",
+  authDomain: "md-bevande-69736.firebaseapp.com",
+  projectId: "md-bevande-69736",
+  storageBucket: "md-bevande-69736.firebasestorage.app",
+  messagingSenderId: "138864168699",
+  appId: "1:138864168699:web:1a746d26d210fbfdbfaa5e"
+};
 /* Esempio:
 export const FIREBASE_CONFIG = {
   apiKey: "AIza...",
@@ -22,8 +29,16 @@ export const FIREBASE_CONFIG = {
 //    Al primo accesso diventano automaticamente "Socio".
 //    Gli stessi indirizzi vanno scritti anche in firestore.rules.
 export const SOCI = [
-  'socio1@example.com',
-  'socio2@example.com'
+  'edoardomdbevande@gmail.com',
+  'federicomdbevandemdbevande@gmail.com'
+];
+
+// Persone abilitate fin dal primo accesso di un socio (poi si gestiscono da Altro → Persone)
+export const PERSONE_INIZIALI = [
+  { nome: 'Edoardo', email: 'edoardomdbevande@gmail.com', ruolo: 'socio' },
+  { nome: 'Federico', email: 'federicomdbevandemdbevande@gmail.com', ruolo: 'socio' },
+  { nome: 'Alessio Rigon', email: 'alessiorigonmdbevande@gmail.com', ruolo: 'dipendente' },
+  { nome: 'Alessio Peron', email: 'alessioperonmdbevande@gmail.com', ruolo: 'dipendente' }
 ];
 
 // 3) Sede (punto di partenza dei giri). Si può cambiare anche dall'app:
